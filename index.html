@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Blackwood Manor Affair</title>
+
+<style>
+body {
+  margin:0;
+  background:#0a0a0d;
+  color:#e8dfc8;
+  font-family: 'Georgia', serif;
+}
+
+#title {
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+}
+
+button {
+  padding:10px 20px;
+  margin:10px;
+  cursor:pointer;
+  border:1px solid gold;
+  background:none;
+  color:gold;
+}
+
+#game { display:none; }
+
+#topbar {
+  display:flex;
+  justify-content:space-between;
+  padding:10px;
+  border-bottom:1px solid #333;
+}
+
+#layout {
+  display:grid;
+  grid-template-columns: 1fr 300px;
+}
+
+#scene {
+  padding:20px;
+}
+
+#choices button {
+  display:block;
+  width:100%;
+  margin:8px 0;
+}
+
+#side {
+  border-left:1px solid #333;
+  padding:10px;
+}
+
+.card {
+  border:1px solid #333;
+  padding:8px;
+  margin-bottom:8px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- TITLE -->
+<div id="title">
+  <h1>Blackwood Manor Affair</h1>
+  <button onclick="startGame()">Start Investigation</button>
+</div>
+
+<!-- GAME -->
+<div id="game">
+
+<div id="topbar">
+  <div>Detective Mode</div>
+  <div id="timer">60:00</div>
+  <button onclick="accuse()">ACCUSE</button>
+</div>
+
+<div id="layout">
+
+<div id="scene">
+  <h2 id="location">Study</h2>
+  <p id="text"></p>
+  <div id="choices"></div>
+</div>
+
+<div id="side">
+  <h3>Suspects</h3>
+  <div id="suspects"></div>
+
+  <h3>Clues</h3>
+  <div id="clues"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+// ===== GAME STATE =====
+let state = {
+  clues: [],
+  interrogated: []
+};
+
+// ===== SUSPECTS =====
+const suspects = [
+  {id:"victoria", name:"Lady Victoria", motive:"Inheritance"},
+  {id:"reginald", name:"Reginald", motive:"Debt"},
+  {id:"eleanor", name:"Dr. Voss", motive:"Fraud"},
+  {id:"arthur", name:"Arthur", motive:"Money"}
+];
+
+// ===== SCENES =====
+const scenes = {
+
+  start: {
+    location:"Study",
+    text:"Lord Blackwood lies dead. Cyanide poisoning suspected.",
+    choices:[
+      {text:"Inspect body", next:"body"},
+      {text:"Go to garden", next:"garden"},
+      {text:"Interrogate suspects", next:"suspects"}
+    ]
+  },
+
+  body:{
+    location:"Study",
+    text:"You find cyanide traces in the glass.",
+    clue:"poison",
+    choices:[
+      {text:"Back", next:"start"}
+    ]
+  },
+
+  garden:{
+    location:"Garden Shed",
+    text:"A cyanide bottle is hidden here.",
+    clue:"bottle",
+    choices:[
+      {text:"Back", next:"start"}
+    ]
+  },
+
+  suspects:{
+    location:"Drawing Room",
+    text:"All suspects are gathered.",
+    choices:[
+      {text:"Talk to Victoria", next:"victoria"},
+      {text:"Talk to Reginald", next:"reginald"},
+      {text:"Back", next:"start"}
+    ]
+  },
+
+  victoria:{
+    location:"Drawing Room",
+    text:"She seems calm. Too calm.",
+    clue:"victoria_suspicious",
+    choices:[
+      {text:"Back", next:"suspects"}
+    ]
+  },
+
+  reginald:{
+    location:"Drawing Room",
+    text:"He is nervous about debts.",
+    clue:"debt",
+    choices:[
+      {text:"Back", next:"suspects"}
+    ]
+  }
+
+};
+
+// ===== START GAME =====
+function startGame(){
+  document.getElementById("title").style.display="none";
+  document.getElementById("game").style.display="block";
+  renderSuspects();
+  loadScene("start");
+  startTimer();
+}
+
+// ===== LOAD SCENE =====
+function loadScene(id){
+  let s = scenes[id];
+
+  document.getElementById("location").innerText = s.location;
+  document.getElementById("text").innerText = s.text;
+
+  if(s.clue && !state.clues.includes(s.clue)){
+    state.clues.push(s.clue);
+    renderClues();
+  }
+
+  let choicesDiv = document.getElementById("choices");
+  choicesDiv.innerHTML = "";
+
+  s.choices.forEach(c=>{
+    let btn = document.createElement("button");
+    btn.innerText = c.text;
+    btn.onclick = ()=>loadScene(c.next);
+    choicesDiv.appendChild(btn);
+  });
+}
+
+// ===== RENDER =====
+function renderSuspects(){
+  let div = document.getElementById("suspects");
+  div.innerHTML = "";
+
+  suspects.forEach(s=>{
+    div.innerHTML += `<div class="card">${s.name}<br><small>${s.motive}</small></div>`;
+  });
+}
+
+function renderClues(){
+  let div = document.getElementById("clues");
+  div.innerHTML = "";
+
+  state.clues.forEach(c=>{
+    div.innerHTML += `<div class="card">${c}</div>`;
+  });
+}
+
+// ===== TIMER =====
+let time = 3600;
+
+function startTimer(){
+  setInterval(()=>{
+    time--;
+    let m = Math.floor(time/60);
+    let s = time%60;
+    document.getElementById("timer").innerText =
+      m+":"+(s<10?"0":"")+s;
+  },1000);
+}
+
+// ===== ACCUSE =====
+function accuse(){
+  let guess = prompt("Who is the killer?");
+  if(guess==="victoria"){
+    alert("Correct! You solved it 🎉");
+  } else {
+    alert("Wrong! The killer escapes.");
+  }
+}
+
+</script>
+
+</body>
+</html>
